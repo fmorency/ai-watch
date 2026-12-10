@@ -15,4 +15,8 @@ def accounts(now):
         {"provider": "claude", "name": "personal", "email": "alex@example.com", "plan": "max",
          "windows": [quota("session", 23, 10800), quota("week (all models)", 91, 86400),
                      quota("week (Sonnet)", 18, 86400)], "fetched_at": now - 45, "cached": True},
+        {"provider": "antigravity", "name": "personal",
+         "windows": [quota("Gemini Models (weekly)", 38, 259200), quota("Gemini Models (5h)", 12, 7200),
+                     quota("Claude and GPT models (weekly)", 7, 86400),
+                     quota("Claude and GPT models (5h)", 2, 3600)], "fetched_at": now},
     ]

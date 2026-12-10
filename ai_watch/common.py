@@ -32,6 +32,18 @@ def number(value):
             and math.isfinite(value) and value >= 0)
 
 
+def reset_timestamp(value, provider):
+    if value is None:
+        return None
+    try:
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+        if parsed.tzinfo is None:
+            raise ValueError("missing timezone")
+        return parsed.timestamp()
+    except (AttributeError, ValueError, TypeError, OverflowError, OSError):
+        raise UsageError(f"{provider} returned an invalid reset time") from None
+
+
 def window(name, percent, resets_at=None):
     if not number(percent):
         raise UsageError("provider returned an invalid percentage")

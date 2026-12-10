@@ -30,4 +30,4 @@ jobs:
           ai-watch --version
           ai-watch --demo --once --no-color
           ai-usage --demo --json --hide-email > demo.json
-          python -c 'import json; d=json.load(open("demo.json")); assert len(d["accounts"]) == 3; assert all("email" not in a for a in d["accounts"])'
+          python -c 'import json; d=json.load(open("demo.json")); assert {a["provider"] for a in d["accounts"]} == {"codex", "claude", "antigravity"}; assert all("email" not in a for a in d["accounts"])'
