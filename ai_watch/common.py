@@ -17,6 +17,7 @@ class Profile:
     name: str
     home: Path
     keychain_service: str | None = None
+    plan: str | None = None
 
 
 def read_object(path):

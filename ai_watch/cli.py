@@ -77,7 +77,13 @@ def collect(profiles, timeout):
             for job in jobs:
                 job.cancel()
             raise
-    return [dict(results[p], provider=p.provider, name=p.name) for p in profiles]
+    accounts = []
+    for profile in profiles:
+        account = dict(results[profile], provider=profile.provider, name=profile.name)
+        if profile.plan and not account.get("plan"):
+            account["plan"] = profile.plan
+        accounts.append(account)
+    return accounts
 
 
 def run(argv=None, *, watch=True):

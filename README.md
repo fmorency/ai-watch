@@ -23,8 +23,8 @@ CLAUDE  live quota via usage API (cached up to 2m)
                                                     ███░░░░░░░░░░░  18.0%  week (Sonnet)
 
 ANTIGRAVITY  live quota via agy usage
-  personal                                    ?     █████░░░░░░░░░  38.0%  Gemini Models (weekly)
-                                                    ██░░░░░░░░░░░░  12.0%  Gemini Models (5h)
+  personal                                    Google AI Pro  █████░░░░░░░░░  38.0%  Gemini Models (weekly)
+                                                             ██░░░░░░░░░░░░  12.0%  Gemini Models (5h)
 ```
 
 Abbreviated synthetic example. The dashboard also shows reset dates, countdowns,
@@ -224,6 +224,11 @@ account that holds your subscription, and run `agy usage --json` to verify
 access. In an existing ai-watch config, add
 `{"provider": "antigravity", "name": "personal"}` to `profiles`.
 The profile follows the active CLI login. Then run `ai-watch --antigravity`.
+
+`agy usage --json` omits the subscription tier. To show your plan in the dashboard
+and JSON reports, add a `plan` label to your Antigravity profile, for example
+`{"provider": "antigravity", "name": "personal", "plan": "Google AI Pro"}`.
+Update this label if you change plans or switch the active CLI account.
 
 On each refresh, ai-watch runs Google's quota command and shows the percentage
 used for each model group and window. Count-based limits appear as remaining

@@ -52,6 +52,17 @@ class ConfigTests(unittest.TestCase):
         path = self.config([{"provider": "claude", "name": "work", "home": "work"}])
         self.assertEqual(load_profiles(path)[0].home, self.root / "work")
 
+    def test_antigravity_plan_label_is_optional_and_validated(self):
+        entry = {"provider": "antigravity", "name": "personal"}
+        self.assertIsNone(load_profiles(self.config([entry]))[0].plan)
+        profile, = load_profiles(self.config([dict(entry, plan=" Google AI Ultra ")]))
+        self.assertEqual(profile.plan, "Google AI Ultra")
+        for value in (" ", "bad\nlabel", "x" * 65, None, True):
+            with self.subTest(value=value), self.assertRaises(UsageError):
+                load_profiles(self.config([dict(entry, plan=value)]))
+        with self.assertRaises(UsageError):
+            load_profiles(self.config([dict(entry, provider="codex", home="work", plan="label")]))
+
     def test_explicit_missing_config_does_not_silently_discover(self):
         with self.assertRaises(UsageError):
             load_profiles(self.root / "missing.json")

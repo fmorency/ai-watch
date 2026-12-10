@@ -7,6 +7,7 @@ from unittest.mock import patch
 from ai_watch import antigravity
 from ai_watch.cli import collect
 from ai_watch.common import Profile, UsageError
+from ai_watch.render import render
 
 
 def response(buckets):
@@ -48,6 +49,13 @@ class AntigravityTests(unittest.TestCase):
         result = antigravity.parse_limits(data)
         self.assertEqual(result["notes"], ["Gemini Models (Requests): 0 remaining (resets 2026-01-01T00:00:00Z)"])
         self.assertEqual(len(result["windows"]), 1)
+
+    def test_configured_plan_reaches_report_and_dashboard(self):
+        profile = Profile("antigravity", "personal", self.profile.home, plan="Google AI Ultra")
+        with patch("ai_watch.antigravity.fetch", return_value=antigravity.parse_limits(response([]))):
+            account, = collect([profile], timeout=3)
+        self.assertEqual(account["plan"], "Google AI Ultra")
+        self.assertIn("Google AI Ultra", render({"generated_at": 0, "accounts": [account]}))
 
     def test_bad_data_never_means_zero_usage(self):
         cases = [None, {"status": "ERROR"}, {"status": "SUCCESS", "command": {}},
