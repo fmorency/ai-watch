@@ -63,8 +63,8 @@ x86-64 and ARM64, with `SHA256SUMS` for verification.
 For example, on Linux x86-64:
 
 ```sh
-tar -xzf ai-watch-v0.1.0-linux-x86_64.tar.gz
-cd ai-watch-v0.1.0-linux-x86_64
+tar -xzf ai-watch-v0.2.0-linux-x86_64.tar.gz
+cd ai-watch-v0.2.0-linux-x86_64
 ./ai-watch --demo --once
 ```
 
@@ -80,7 +80,7 @@ ln -sf ai-watch ~/.local/bin/ai-usage
 
 Ensure `~/.local/bin` is on your PATH. Use your normal provider logins and the
 account configuration described below. Linux binaries require glibc 2.35+;
-macOS builds target macOS 14+ on ARM64 and macOS 15+ on Intel and are not
+macOS builds target macOS 15+ on ARM64 and Intel and are not
 Apple-notarized. See [release documentation](docs/RELEASING.md) for build details.
 
 ### Python package

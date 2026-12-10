@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ai-watch"
-version = "0.1.0"
+version = "0.2.0"
 description = "A terminal dashboard for Codex, Claude Code, and Google Antigravity subscription usage"
 readme = "README.md"
 requires-python = ">=3.10"

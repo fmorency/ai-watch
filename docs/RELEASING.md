@@ -8,12 +8,12 @@ standalone executable for each supported target:
 | `linux-x86_64` | Ubuntu 22.04, x86-64 |
 | `linux-arm64` | Ubuntu 22.04, ARM64 |
 | `macos-x86_64` | macOS 15, Intel |
-| `macos-arm64` | macOS 14, Apple Silicon |
+| `macos-arm64` | macOS 15, Apple Silicon |
 
 Each `.tar.gz` contains:
 
 ```text
-ai-watch-v0.1.0-linux-x86_64/
+ai-watch-v0.2.0-linux-x86_64/
   ai-watch                 # single executable, including Python
   ai-usage -> ai-watch      # one-shot command; no second binary
   examples/config.json
@@ -35,8 +35,8 @@ local configuration and credentials are never included.
 3. Create and push the matching version tag, for example:
 
    ```sh
-   git tag -a v0.1.0 -m 'ai-watch v0.1.0'
-   git push origin v0.1.0
+   git tag -a v0.2.0 -m 'ai-watch v0.2.0'
+   git push origin v0.2.0
    ```
 
 The tag must exactly match `vMAJOR.MINOR.PATCH` and the package version. A mismatch
