@@ -45,8 +45,9 @@ def render(report, *, color=False, ascii_only=False):
     captions = {
         "codex": "live quota via usage API (cached up to 1m)",
         "claude": "live quota via usage API (cached up to 2m)",
+        "antigravity": "live quota via agy usage",
     }
-    for provider in ("codex", "claude"):
+    for provider in captions:
         accounts = [a for a in all_accounts if a["provider"] == provider]
         if not accounts:
             continue
@@ -85,7 +86,7 @@ def render(report, *, color=False, ascii_only=False):
             for index, detail in enumerate(details or ["unavailable: no quota data"]):
                 lines.append((head if index == 0 else pad) + detail)
     if not all_accounts:
-        lines.extend(["No profiles found. Sign in to Codex or Claude Code, or use --config.",
+        lines.extend(["No profiles found. Sign in to Codex, Claude Code, or Antigravity CLI, or use --config.",
                       "See examples/config.json for multiple accounts."])
     text = "\n".join(lines)
     return text.encode("ascii", errors="replace").decode() if ascii_only else text

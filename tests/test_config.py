@@ -36,9 +36,32 @@ class ConfigTests(unittest.TestCase):
         with patch.dict(os.environ, {"CODEX_HOME": str(self.root / "work")}):
             self.assertEqual(load_profiles()[0].home, self.root / "work")
 
+    def test_antigravity_discovery_and_named_active_profile(self):
+        home = self.root / ".gemini/antigravity-cli"
+        home.mkdir(parents=True)
+        self.assertEqual([(p.provider, p.home) for p in load_profiles()], [("antigravity", home)])
+        entry = {"provider": "antigravity", "name": "personal"}
+        profile, = load_profiles(self.config([entry]))
+        self.assertEqual((profile.name, profile.home), ("personal", home))
+        with self.assertRaises(UsageError):
+            load_profiles(self.config([entry, dict(entry, name="work")]))
+        with self.assertRaises(UsageError):
+            load_profiles(self.config([dict(entry, home="another-account")]))
+
     def test_relative_homes_resolve_against_config_directory(self):
         path = self.config([{"provider": "claude", "name": "work", "home": "work"}])
         self.assertEqual(load_profiles(path)[0].home, self.root / "work")
+
+    def test_antigravity_plan_label_is_optional_and_validated(self):
+        entry = {"provider": "antigravity", "name": "personal"}
+        self.assertIsNone(load_profiles(self.config([entry]))[0].plan)
+        profile, = load_profiles(self.config([dict(entry, plan=" Google AI Ultra ")]))
+        self.assertEqual(profile.plan, "Google AI Ultra")
+        for value in (" ", "bad\nlabel", "x" * 65, None, True):
+            with self.subTest(value=value), self.assertRaises(UsageError):
+                load_profiles(self.config([dict(entry, plan=value)]))
+        with self.assertRaises(UsageError):
+            load_profiles(self.config([dict(entry, provider="codex", home="work", plan="label")]))
 
     def test_explicit_missing_config_does_not_silently_discover(self):
         with self.assertRaises(UsageError):

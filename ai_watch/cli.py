@@ -11,7 +11,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 
 from . import __version__, demo
 from .common import UsageError
-from .config import load_profiles, select_profiles
+from .config import PROVIDERS, load_profiles, select_profiles
 from .render import render
 
 
@@ -28,7 +28,7 @@ def positive_seconds(value):
 def parser(watch):
     result = argparse.ArgumentParser(
         prog="ai-watch" if watch else "ai-usage",
-        description="Live Codex and Claude Code subscription quotas across your accounts.",
+        description="Live Codex, Claude Code, and Google Antigravity subscription quotas.",
     )
     if watch:
         result.add_argument("interval", nargs="?", type=positive_seconds, default=60,
@@ -36,11 +36,12 @@ def parser(watch):
     result.add_argument("--once", action="store_true", help="print one snapshot and exit")
     result.add_argument("--codex", action="store_true", help="include Codex accounts")
     result.add_argument("--claude", action="store_true", help="include Claude accounts")
+    result.add_argument("--antigravity", action="store_true", help="include the active Antigravity account")
     result.add_argument("--config", metavar="PATH", help="profile JSON file (otherwise use XDG config or defaults)")
     result.add_argument("--profile", action="append", default=[], metavar="NAME",
                         help="select a name or provider:name; repeat for multiple profiles")
     result.add_argument("--timeout", type=positive_seconds, default=20, metavar="SECONDS",
-                        help="provider network timeout in seconds (default: 20)")
+                        help="provider request timeout in seconds (default: 20)")
     result.add_argument("--json", action="store_true", help="print one JSON snapshot and exit")
     result.add_argument("--hide-email", action="store_true", help="omit email addresses from text and JSON")
     result.add_argument("--ascii", action="store_true", help="use ASCII output and progress bars")
@@ -54,15 +55,15 @@ def parser(watch):
 
 def collect(profiles, timeout):
     # POSIX-specific provider imports stay out of --help and --demo.
-    from . import claude, codex
+    from . import antigravity, claude, codex
 
     if not profiles:
         return []
     cancel = threading.Event()
     results = {}
+    fetchers = {"codex": codex.fetch, "claude": claude.fetch, "antigravity": antigravity.fetch}
     with ThreadPoolExecutor(max_workers=min(len(profiles), 16)) as pool:
-        jobs = {pool.submit(codex.fetch if p.provider == "codex" else claude.fetch,
-                            p, timeout, cancel): p for p in profiles}
+        jobs = {pool.submit(fetchers[p.provider], p, timeout, cancel): p for p in profiles}
         try:
             for job in as_completed(jobs):
                 profile = jobs[job]
@@ -76,12 +77,18 @@ def collect(profiles, timeout):
             for job in jobs:
                 job.cancel()
             raise
-    return [dict(results[p], provider=p.provider, name=p.name) for p in profiles]
+    accounts = []
+    for profile in profiles:
+        account = dict(results[profile], provider=profile.provider, name=profile.name)
+        if profile.plan and not account.get("plan"):
+            account["plan"] = profile.plan
+        accounts.append(account)
+    return accounts
 
 
 def run(argv=None, *, watch=True):
     args = parser(watch).parse_args(argv)
-    providers = [p for p in ("codex", "claude") if getattr(args, p)]
+    providers = [p for p in PROVIDERS if getattr(args, p)]
     if not args.demo and os.name != "posix":
         raise UsageError("live monitoring requires Linux, macOS, or WSL")
     if args.demo:

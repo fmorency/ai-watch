@@ -1,4 +1,4 @@
-"""Keep bundled libraries out of the system Keychain helper."""
+"""Keep bundled libraries out of external provider commands."""
 
 import os
 import sys

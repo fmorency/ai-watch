@@ -4,13 +4,12 @@ import json
 import subprocess
 import sys
 import time
-from datetime import datetime
 from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, build_opener
 
 from . import __version__, cache
-from .common import UsageError, optional_text, read_object, window
+from .common import UsageError, optional_text, read_object, reset_timestamp, window
 from .http import MAX_RESPONSE, NoRedirect, retry_time
 from .runtime import external_command_env
 
@@ -65,15 +64,7 @@ def identity(profile):
 
 
 def parse_window(name, percent, resets_at):
-    if resets_at is not None:
-        try:
-            parsed = datetime.fromisoformat(resets_at.replace("Z", "+00:00"))
-            if parsed.tzinfo is None:
-                raise ValueError("missing timezone")
-            resets_at = parsed.timestamp()
-        except (AttributeError, ValueError, TypeError, OverflowError):
-            raise UsageError("Claude returned an invalid reset time") from None
-    return window(name, percent, resets_at)
+    return window(name, percent, reset_timestamp(resets_at, "Claude"))
 
 
 def parse_limits(data):

@@ -17,7 +17,7 @@ def main():
     binary = Path(sys.argv[1]).absolute()
     with tempfile.TemporaryDirectory(prefix="ai-watch-smoke-") as temporary:
         root = Path(temporary).resolve()
-        # An empty PATH proves the extracted executable needs no Python or CLI.
+        # An empty PATH exercises the bundled interpreter and the missing agy case.
         # Uncached synthetic requests can reach only a closed loopback proxy.
         env = dict(os.environ, PATH="", AI_WATCH_CONFIG=str(root / "missing-config.json"),
                    XDG_CACHE_HOME=str(root / "cache"), HTTPS_PROXY="http://127.0.0.1:1",
@@ -33,7 +33,7 @@ def main():
         print(run([str(binary), "--version"]).strip())
         run([str(binary), "--help"])
         report = json.loads(run([str(binary), "--demo", "--json", "--hide-email"]))
-        assert report["demo"] and len(report["accounts"]) == 3
+        assert report["demo"] and {a["provider"] for a in report["accounts"]} == {"codex", "claude", "antigravity"}
         assert all("email" not in account for account in report["accounts"])
         alias = binary.with_name("ai-usage")
         assert run([str(alias), "--version"]).startswith("ai-usage ")
@@ -42,6 +42,9 @@ def main():
         home = root / "profile"
         home.mkdir()
         config = root / "profiles.json"
+        config.write_text(json.dumps({"profiles": [{"provider": "antigravity", "name": "test"}]}))
+        report = json.loads(run([str(binary), "--config", str(config), "--antigravity", "--json"], expected=1))
+        assert "put agy on PATH" in report["accounts"][0]["error"]
         config.write_text(json.dumps({"profiles": [
             {"provider": provider, "name": "test", "home": str(home)} for provider in ("codex", "claude")
         ]}), encoding="utf-8")

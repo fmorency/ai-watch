@@ -29,7 +29,8 @@ class CLITests(unittest.TestCase):
         self.assertEqual(status, 0)
         report = json.loads(output)
         self.assertTrue(report["demo"])
-        self.assertEqual(len(report["accounts"]), 3)
+        self.assertEqual([a["provider"] for a in report["accounts"]],
+                         ["codex", "codex", "claude", "antigravity"])
 
     def test_json_email_redaction_and_filters(self):
         status, output = self.invoke(["--demo", "--json", "--codex", "--hide-email", "--profile", "work"])
@@ -42,6 +43,13 @@ class CLITests(unittest.TestCase):
     def test_both_provider_flags_include_both(self):
         _, output = self.invoke(["--demo", "--json", "--codex", "--claude"])
         self.assertEqual(len(json.loads(output)["accounts"]), 3)
+
+    def test_antigravity_dashboard_and_profile_filter(self):
+        status, output = self.invoke(["--demo", "--antigravity", "--profile", "antigravity:personal"])
+        self.assertEqual(status, 0)
+        self.assertIn("ANTIGRAVITY", output)
+        self.assertIn("Gemini Models (weekly)", output)
+        self.assertNotIn("CODEX", output)
 
     def test_piped_watch_exits_once_without_control_codes(self):
         status, output = self.invoke(["--demo"])

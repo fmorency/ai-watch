@@ -3,7 +3,7 @@
 [![CI](https://github.com/fmorency/ai-watch/actions/workflows/ci.yml/badge.svg)](https://github.com/fmorency/ai-watch/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-**Your Codex and Claude Code quotas, in one terminal.**
+**Your Codex, Claude Code, and Google Antigravity quotas, in one terminal.**
 
 See how much of each subscription's usage allowance you've used, when it resets,
 and which account still has room. Monitor one account or several, with a live
@@ -21,12 +21,16 @@ CLAUDE  live quota via usage API (cached up to 2m)
   personal   alex@example.com                 max   ███░░░░░░░░░░░  23.0%  session
                                                     █████████████░  91.0%  week (all models)
                                                     ███░░░░░░░░░░░  18.0%  week (Sonnet)
+
+ANTIGRAVITY  live quota via agy usage
+  personal                                    Google AI Pro  █████░░░░░░░░░  38.0%  Gemini Models (weekly)
+                                                             ██░░░░░░░░░░░░  12.0%  Gemini Models (5h)
 ```
 
 Abbreviated synthetic example. The dashboard also shows reset dates, countdowns,
 credits when available, and stale-data or error status.
 
-- Codex and Claude Code, with named profiles for multiple accounts.
+- Named Codex and Claude Code accounts alongside the active Antigravity subscription.
 - Live provider quotas, including weekly and model-specific windows.
 - Built-in refresh loop. Works from Bash, Zsh, Fish, and other shells; no `watch` command needed.
 - Standalone binaries for Linux and macOS; also runs from source with Python 3.10+ on Linux, macOS, and WSL.
@@ -41,11 +45,11 @@ cd ai-watch
 ./ai-watch
 ```
 
-The demo works without either provider installed or any login. For live data,
-first sign in through the [Codex CLI](https://developers.openai.com/codex/cli/)
-or [Claude Code](https://code.claude.com/docs/en/authentication). Each provider
-is optional. Subscription quotas require a ChatGPT or claude.ai login; API-key
-billing, Bedrock, and other third-party providers are outside this tool's scope.
+The demo works offline without a login. For live data, sign in through the
+CLI for each subscription you want to monitor. See the setup guides for
+[Codex](https://developers.openai.com/codex/cli/),
+[Claude Code](https://code.claude.com/docs/en/authentication), and
+[Antigravity](https://antigravity.google/docs/cli-install/).
 
 ## Install
 
@@ -108,6 +112,7 @@ ai-watch                           # refresh every 60 seconds
 ai-watch 30                        # refresh every 30 seconds
 ai-watch --codex                    # only Codex
 ai-watch --claude                   # only Claude
+ai-watch --antigravity              # only Google Antigravity
 ai-watch --once                     # one snapshot
 ai-usage                           # also one snapshot
 ai-watch --json                     # one JSON snapshot
@@ -137,6 +142,7 @@ Without a config file, ai-watch uses these existing directories:
 | --- | --- | --- |
 | Codex | `~/.codex` | `CODEX_HOME` |
 | Claude | `~/.claude` | `CLAUDE_CONFIG_DIR` |
+| Antigravity | `~/.gemini/antigravity-cli` | Uses the active `agy` login |
 
 Each detected account is named `default`. Custom directories are explicit:
 ai-watch does not search your disk for additional accounts.
@@ -150,7 +156,8 @@ For several accounts, copy [examples/config.json](examples/config.json) to
     {"provider": "codex", "name": "personal", "home": "~/.codex"},
     {"provider": "codex", "name": "work", "home": "~/.codex-work"},
     {"provider": "claude", "name": "personal", "home": "~/.claude"},
-    {"provider": "claude", "name": "work", "home": "~/.claude-work"}
+    {"provider": "claude", "name": "work", "home": "~/.claude-work"},
+    {"provider": "antigravity", "name": "personal"}
   ]
 }
 ```
@@ -171,7 +178,7 @@ paths; relative profile paths resolve from the config file's directory.
 
 ```sh
 ai-watch --config ./my-profiles.json
-ai-watch --profile work             # work accounts from both providers
+ai-watch --profile work             # all accounts named work
 ai-watch --profile codex:work        # only the Codex work account
 ai-watch --profile personal --profile work
 ```
@@ -210,6 +217,25 @@ Put this object inside your `profiles` array. ai-watch does not fall back to a
 different profile's Keychain login. If Claude has no saved email for a profile,
 the quota still appears under its configured name.
 
+### Google Antigravity
+
+Install Antigravity CLI 1.5.22 or later on your PATH, sign in with the Google
+account that holds your subscription, and run `agy usage --json` to verify
+access. In an existing ai-watch config, add
+`{"provider": "antigravity", "name": "personal"}` to `profiles`.
+The profile follows the active CLI login. Then run `ai-watch --antigravity`.
+
+`agy usage --json` omits the subscription tier. To show your plan in the dashboard
+and JSON reports, add a `plan` label to your Antigravity profile, for example
+`{"provider": "antigravity", "name": "personal", "plan": "Google AI Pro"}`.
+Update this label if you change plans or switch the active CLI account.
+
+On each refresh, ai-watch runs Google's quota command and shows the percentage
+used for each model group and window. Count-based limits appear as remaining
+amounts. Reset times appear when available. The CLI manages authentication and
+ai-watch keeps no separate Antigravity quota cache. Google documents this command
+for subscription logins in its [quota reference](https://antigravity.google/docs/cli/commands/usage/).
+
 ## How it works
 
 Codex queries use a read-only `GET` to
@@ -233,10 +259,10 @@ After errors, a previous result can remain visible for up to an hour, explicitly
 marked **STALE**. HTTP 429 responses honor `Retry-After`. A shorter dashboard
 refresh interval does not bypass either provider's cache.
 
-ai-watch sends no prompts or model requests and has no telemetry. It reads
-existing logins without starting either provider CLI. It does not write
-credential files or refresh tokens. If a login expires, renew it through
-`codex login` or Claude Code for the same profile. Account emails
+ai-watch sends no prompts or model requests and has no telemetry. Its Codex and
+Claude readers use existing logins without starting those CLIs, writing credential
+files, or refreshing tokens. If a login expires, renew it through the provider
+CLI for the same profile. Account emails
 appear locally by default; use `--hide-email` or `--demo` when sharing your screen.
 JSON contains normalized quotas and optional emails, not credentials or raw API
 responses. Profile names remain visible with `--hide-email`.
@@ -253,6 +279,7 @@ responses. Profile names remain visible with `--hide-email`.
 | Claude HTTP 403 | The login may not have access to the usage endpoint. Sign in again through Claude Code. |
 | HTTP 429 | Let the displayed retry delay expire; frequent restarts will not bypass it. |
 | Claude Keychain lookup fails | Unlock your Keychain and check the profile's `keychain_service`. |
+| Antigravity unavailable | Run `agy usage --json` in the same shell. Check the CLI version and sign in with your subscription account. |
 | Cache cannot be accessed | Make sure `XDG_CACHE_HOME` points to a directory you can write. |
 | Quotas look unchanged | Codex caches reads for one minute and Claude for two; wait for the next fetch. |
 
@@ -277,4 +304,4 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for contribution guidance and
 ## License
 
 [MIT](LICENSE). Created by Félix C. Morency, extracted from a personal multi-account
-usage monitor. An independent project, unaffiliated with OpenAI or Anthropic.
+usage monitor. An independent project, unaffiliated with OpenAI, Anthropic, or Google.
